@@ -4,7 +4,7 @@
 
 The answer is a graveyard. Then we turned it into two tools: **check any coin** against the odds of its cohort, and **scan any wallet** to see how many of its tokens are already dead.
 
-**Live site:** https://midomek.github.io/pump-afterlife/ · **Demo video:** _(link)_
+**Live site:** https://midomek.github.io/pump-afterlife/ · **Demo video:** https://youtu.be/Yqi9AbnL6Bo
 
 ![Pump Afterlife hero](shots/hero.png)
 
