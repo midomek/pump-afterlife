@@ -4,7 +4,7 @@
 
 The answer is a graveyard. Then we turned it into two tools: **check any coin** against the odds of its cohort, and **scan any wallet** to see how many of its tokens are already dead.
 
-**Live site:** _(GitHub Pages link)_ · **Demo video:** _(link)_
+**Live site:** https://midomek.github.io/pump-afterlife/ · **Demo video:** _(link)_
 
 ![Pump Afterlife hero](shots/hero.png)
 
@@ -55,7 +55,7 @@ CoinGecko data is the "afterlife" half of the study and powers both tools:
 Requirements: Python 3.10+ (standard library only for the analysis), any static web server.
 
 ```bash
-git clone <this repo> && cd pump-afterlife
+git clone https://github.com/midomek/pump-afterlife && cd pump-afterlife
 cp .env.example .env            # put your CoinGecko API key in COINGECKO_API_KEY
 
 # 1. (optional) take a fresh "where are they now" snapshot of the included sample
