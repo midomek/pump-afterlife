@@ -1,0 +1,7 @@
+.env
+*.key
+__pycache__/
+data/cg_now.jsonl
+data/launches.csv
+shots/full*.png
+SUBMISSION.txt

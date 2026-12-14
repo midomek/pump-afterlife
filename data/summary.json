@@ -1,0 +1,20 @@
+{
+ "launches": 314066,
+ "first": "03 Dec",
+ "last": "14 Dec",
+ "per_day": 34373.0,
+ "grad_pct": 1.8251971023768656,
+ "alive_3d_nongrad": 0.15081566373548239,
+ "alive_3d_grad": 5.867749943579327,
+ "thriving_3d_grad": 0.2708192281651997,
+ "trade_6h": 0.9132037533512063,
+ "trade_24h": 0.40214477211796246,
+ "n24": 11936,
+ "snapshot_utc": "2026-12-14 14:57",
+ "cr_launches": 314066,
+ "cr_creators": 49042,
+ "cr_share_by_100plus": 48.15643845561124,
+ "cr_share_top100_wallets": 22.301363407691376,
+ "cr_max_one_wallet": 2259,
+ "cr_single_launch_creators_pct": 70.72917091472615
+}

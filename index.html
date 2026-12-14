@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pump Afterlife: what happens to 300,000 pump.fun coins</title>
+<meta name="description" content="We recorded every pump.fun launch on Solana for 11 days and checked each one with the CoinGecko API. 99% stop trading within 6 hours. Check any coin, or your own wallet's graveyard.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪦</text></svg>">
+<style>
+:root {
+  color-scheme: dark;
+  --page: #111111; --surface-1: #191919; --surface-2: #222222; --line: #2e2e2e;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --text-muted: #7a7a7a;
+  --series-1: #338ced; /* graduated */
+  --series-2: #e76624; /* not graduated / all launches */
+  --series-3: #00a888;
+  --good: #0aac23; --bad: #eb6263; --warn: #d28e05;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: #6aabf1; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+header.hero { padding: 64px 0 36px; border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 50% -20%, #1d2a3a 0%, var(--page) 60%); }
+.kicker { color: var(--text-secondary); letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+h1 { font-size: clamp(32px, 5.5vw, 56px); line-height: 1.08; margin: 10px 0 16px; letter-spacing: -.02em; }
+h1 em { font-style: normal; color: var(--bad); }
+.lede { font-size: 19px; color: #cfcfcf; max-width: 720px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 30px 0 8px; }
+.tile { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.tile .num { font-size: 34px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tile .lab { color: var(--text-secondary); font-size: 14px; }
+section { padding: 46px 0; border-bottom: 1px solid var(--line); }
+h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.01em; }
+.sub { color: var(--text-secondary); margin: 0 0 22px; max-width: 760px; }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 10px; margin: 16px 0; position: relative; }
+.card h3 { margin: 0 0 2px; font-size: 17px; }
+.card .cap { color: var(--text-muted); font-size: 13px; margin: 6px 0 4px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+@media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+svg text { fill: var(--text-secondary); font-size: 12px; font-family: inherit; }
+svg .val { fill: var(--text-primary); font-weight: 600; }
+.legend { display: flex; gap: 18px; font-size: 13px; color: var(--text-secondary); margin: 4px 0 6px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+details { margin: 4px 0 8px; font-size: 13px; color: var(--text-secondary); }
+details table { border-collapse: collapse; margin-top: 6px; width: 100%; }
+details td, details th { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+details td:first-child, details th:first-child { text-align: left; }
+.tip { position: absolute; pointer-events: none; background: #2a2a2a; border: 1px solid #444; color: var(--text-primary); font-size: 13px; padding: 6px 9px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .1s; z-index: 5; }
+.finding { border-left: 3px solid var(--series-1); padding: 4px 0 4px 14px; margin: 14px 0; color: #dcdcdc; }
+.tool { background: var(--surface-1); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+input[type=text] { flex: 1; min-width: 260px; background: var(--surface-2); border: 1px solid #3a3a3a; color: var(--text-primary); border-radius: 10px; padding: 12px 14px; font: 15px ui-monospace, Consolas, monospace; }
+button { background: #257de0; color: #fff; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 600; font-size: 15px; cursor: pointer; }
+button.ghost { background: var(--surface-2); color: var(--text-primary); border: 1px solid #3a3a3a; }
+button:disabled { opacity: .6; cursor: wait; }
+.result { margin-top: 16px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 13px; }
+.b-alive { background: #0d3a14; color: #7be38b; } .b-dead { background: #3d1515; color: #ff9a9a; } .b-zombie { background: #3a2d0a; color: #f2c25b; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin-top: 10px; font-size: 15px; }
+.kv div:nth-child(odd) { color: var(--text-secondary); }
+.graves { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; }
+.grave { background: var(--surface-2); border-radius: 10px; padding: 10px; font-size: 13px; border: 1px solid #333; }
+.grave b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grave.dead { opacity: .65; } .grave.alive { border-color: #1f5a2a; }
+.share { margin-top: 14px; background: var(--surface-2); border-radius: 10px; padding: 12px; font-size: 15px; }
+footer { padding: 34px 0 60px; color: var(--text-muted); font-size: 14px; }
+.attr { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; text-decoration: none; }
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">Solana · pump.fun · a launchpad survival study</div>
+    <h1>We followed <span id="h-launches">314,066</span> pump.fun coins.<br><em>Almost none of them are still alive.</em></h1>
+    <p class="lede">For 11 days we recorded every coin launched on pump.fun straight from the Solana chain, then checked where each one is today with the CoinGecko API. Here is what really happens after launch, what predicts the rare survivor, and a tool to check any coin, or the graveyard in your own wallet.</p>
+    <div class="tiles">
+      <div class="tile"><div class="num" id="t-perday">34k</div><div class="lab">new pump.fun coins per day</div></div>
+      <div class="tile"><div class="num" id="t-6h">0.9%</div><div class="lab">still trading 6 hours after launch</div></div>
+      <div class="tile"><div class="num" id="t-grad">1.8%</div><div class="lab">ever graduate to a real pool</div></div>
+      <div class="tile"><div class="num" id="t-3d">1 in 660</div><div class="lab">non-graduated coins alive after 3+ days</div></div>
+    </div>
+    <a class="attr" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Market data: CoinGecko API · snapshot <span id="snap">14 Dec 2026</span> UTC</a>
+  </div>
+</header>
+
+<section><div class="wrap">
+  <h2>The first day: a cliff, not a curve</h2>
+  <p class="sub">Every new coin snapshotted at 2 minutes, 10 minutes, 1 hour, 6 hours and 24 hours after launch (<span id="n24">11,936</span> coins with the full day recorded, 12–14 Dec). "Trading" means someone traded it in the hour before the snapshot.</p>
+  <div class="card">
+    <h3>Share of new coins still trading, by age</h3>
+    <div class="legend"><span><i style="background:var(--series-2)"></i>all new coins</span></div>
+    <div id="c-first"></div>
+    <div class="cap">A coin's first hour includes its own launch trades, so the real drop happens between hour 1 and hour 6. The median coin's value never moves from its launch price (~$1,600).</div>
+    <details><summary>Table</summary><div id="tb-first"></div></details>
+  </div>
+  <p class="finding"><b>Most coins are never bought by anyone but their creator.</b> The median market cap is the same at 2 minutes and at 24 hours: the launch price. The "game" for the typical coin is over before it starts.</p>
+</div></section>
+
+<section id="survival"><div class="wrap">
+  <h2>Where are they now?</h2>
+  <p class="sub">Every launch from 3 to 14 December, checked once against the CoinGecko onchain API (all graduated coins plus a random 2,500 per day, weighted to the full day). Alive = traded at least $100 in the last 24 hours.</p>
+  <div class="card">
+    <h3>Coins still alive today, by days since launch</h3>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>graduated to PumpSwap</span><span><i style="background:var(--series-2)"></i>never graduated (98% of coins)</span></div>
+    <div id="c-age"></div>
+    <div class="cap">Log scale. Each point is one launch day; age is measured at the snapshot time.</div>
+    <details><summary>Table</summary><div id="tb-age"></div></details>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>After 3+ days: graduated vs not</h3><div id="c-grad"></div><div class="cap">Thriving = FDV ≥ $100k and ≥ $10k traded in 24 h.</div></div>
+    <div class="card"><h3>Graduation is not safety</h3><p style="margin:6px 0 10px;color:#cfcfcf">Graduating means the bonding curve filled up and liquidity moved to a real pool. It helps: graduated coins are <b id="x-grad">~39×</b> more likely to be alive after 3 days. But <b id="x-graddead">94%</b> of graduates are dead within days too, and only <b id="x-thr">0.27%</b> are thriving.</p></div>
+  </div>
+</div></section>
+
+<section id="signals"><div class="wrap">
+  <h2>What predicts the rare survivor?</h2>
+  <p class="sub">Signals you can see in the first minutes, against the share of coins still trading 24 hours later (first-day sample, 12–14 Dec).</p>
+  <div class="grid2">
+    <div class="card"><h3>Money traded in the first 10 minutes</h3><div id="c-vol"></div></div>
+    <div class="card"><h3>Holders after 10 minutes</h3><div id="c-hold"></div></div>
+    <div class="card"><h3>Creator's own buy at launch</h3><div id="c-dev"></div></div>
+    <div class="card"><h3>Socials on the launch page</h3><div id="c-soc"></div></div>
+  </div>
+  <p class="finding"><b>Early money beats marketing.</b> Coins that trade $50k+ in their first 10 minutes are alive a day later 19% of the time; coins under $1k: essentially never. An X account plus a website barely moves the needle (1.1% vs 0.1%): socials are free to fake, real buyers are not.</p>
+</div></section>
+
+<section id="hype"><div class="wrap">
+  <h2>Surviving is not winning</h2>
+  <p class="sub">The best survival signal (≥ $10k traded in the first 10 minutes and more than 20 holders) describes the coins everyone is watching. What does a buyer who joins at minute 10 actually get? Market cap at each age vs at 10 minutes, after a 2.5% round-trip cost.</p>
+  <div class="tiles" id="hype-tiles"></div>
+  <p class="finding"><b>The hype coins live longer, and their buyers still lose.</b> The typical coin with the strongest start is worth about half as much an hour later and about a quarter as much a day later; fewer than 1 in 6 buyers is up after an hour. Ordinary coins mostly just sit at their launch price (median −2.5% = the cost of trading). The money in the first minutes is the exit liquidity of the people who came first.</p>
+  <details><summary>Table</summary><div id="tb-hype"></div></details>
+</div></section>
+
+<section id="factories"><div class="wrap">
+  <h2>The coin factories</h2>
+  <p class="sub">Who launches all these coins? We counted launches per creator wallet.</p>
+  <div class="tiles">
+    <div class="tile"><div class="num" id="t-share100">48%</div><div class="lab">of all launches come from wallets that launched 100+ coins</div></div>
+    <div class="tile"><div class="num" id="t-top100">22%</div><div class="lab">of pump.fun launched by just 100 wallets</div></div>
+    <div class="tile"><div class="num" id="t-max">2,259</div><div class="lab">coins from one single wallet in 11 days</div></div>
+  </div>
+  <div class="card"><h3>Alive after 3+ days, by how many coins the creator launched</h3><div id="c-creator"></div>
+  <div class="cap">Factory wallets (100+ launches) produce the least survivors of all. First-time creators do best, but still rarely.</div></div>
+</div></section>
+
+<section id="check"><div class="wrap">
+  <h2>Check a coin</h2>
+  <p class="sub">Paste any Solana token address. We pull its live state from GeckoTerminal (CoinGecko's onchain data) and compare it with coins of the same age from our study.</p>
+  <div class="tool">
+    <div class="row"><input id="mint" type="text" placeholder="Token address, e.g. ...pump" spellcheck="false"><button id="go">Check</button></div>
+    <div class="result" id="res"></div>
+  </div>
+</div></section>
+
+<section id="wallet"><div class="wrap">
+  <h2>Your wallet's graveyard</h2>
+  <p class="sub">Paste a Solana wallet address (or connect Phantom, read-only: nothing is signed). We read its Solana token balances and check every token's pulse.</p>
+  <div class="tool">
+    <div class="row"><input id="wal" type="text" placeholder="Wallet address" spellcheck="false"><button id="scan">Scan</button><button class="ghost" id="phantom">Connect Phantom</button></div>
+    <div class="result" id="wres"></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How we did it</h2>
+  <p class="sub" style="max-width:none">
+  <b>Launches and graduations</b> come from our own recorders reading the Solana chain (pump.fun program create and migration events), 3–14 Dec 2026: 314,066 coins with pump.fun vanity addresses. <b>First-day snapshots</b> come from our coin recorder, which follows new coins at fixed ages (about a quarter of all launches). <b>Today's state</b> comes from the CoinGecko onchain API (<code>/onchain/networks/solana/tokens/multi</code>: liquidity, 24 h volume, FDV, launchpad graduation status), one snapshot on <span id="snap2">14 Dec</span> UTC. Non-graduated coins are sampled (2,500 random per launch day) and weighted back to the day's total; every graduated coin is included.
+  <br><br><b>Limits.</b> "Alive" is a volume test, not a promise: a coin with $100 of daily volume can still be a dead project. FDV of an untraded coin is stale, so we use volume for life. Ages are 0.4–10.6 days; 30-day survival needs more time. Everything here is reproducible from the repository.</p>
+</div></section>
+
+<footer><div class="wrap">
+  Built for the Long Tail hackathon (CoinGecko API × Superteam). Data: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> and <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>; launches and wallet balances from the Solana chain. Not financial advice: if anything, the opposite.
+</div></footer>
+
+<div class="tip" id="tip"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const pct = (v, d = 1) => (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(d) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3)) + '%';
+const tip = $('tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; const x = e.pageX + 14, y = e.pageY - 10; tip.style.left = Math.min(x, window.scrollX + innerWidth - tip.offsetWidth - 10) + 'px'; tip.style.top = y + 'px'; tip.style.position = 'absolute'; }
+function hideTip() { tip.style.opacity = 0; }
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function table(target, head, rows) { $(target).innerHTML = '<table><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>'; }
+
+// horizontal bars: rows [{label, value, note}]
+function hbars(target, rows, color, max, W = 440) {
+  const rowH = 30, L = 132, R = 56, H = rows.length * rowH + 6;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img' }); $(target).appendChild(svg);
+  const m = max || Math.max(...rows.map(r => r.value)) * 1.05 || 1;
+  rows.forEach((r, i) => {
+    const y = i * rowH + 4, w = Math.max(2, (W - L - R) * r.value / m);
+    el('text', { x: L - 8, y: y + 17, 'text-anchor': 'end' }, svg).textContent = r.label;
+    const b = el('rect', { x: L, y: y + 5, width: w, height: rowH - 12, rx: 4, fill: color }, svg);
+    el('text', { x: L + w + 6, y: y + 17, class: 'val' }, svg).textContent = pct(r.value);
+    const hit = el('rect', { x: 0, y, width: W, height: rowH, fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', e => showTip(e, `<b>${r.label}</b><br>${pct(r.value)} ${r.note || ''}`)); hit.addEventListener('mouseleave', hideTip);
+  });
+}
+// line chart with optional log scale; series [{name, color, pts:[{x, y, lab}]}]
+function lines(target, series, opt) {
+  const W = 900, H = 320, L = 56, R = 20, T = 16, B = 40;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img' }); $(target).appendChild(svg);
+  const xs = series.flatMap(s => s.pts.map(p => p.x)), ys = series.flatMap(s => s.pts.map(p => p.y)).filter(v => v > 0);
+  const x0 = opt.xmin ?? Math.min(...xs), x1 = opt.xmax ?? Math.max(...xs);
+  const ylo = opt.log ? Math.pow(10, Math.floor(Math.log10(Math.min(...ys)))) : 0, yhi = opt.log ? 100 : (opt.ymax || Math.max(...ys) * 1.1);
+  const X = v => L + (W - L - R) * (v - x0) / (x1 - x0);
+  const Y = v => opt.log ? T + (H - T - B) * (1 - (Math.log10(Math.max(v, ylo)) - Math.log10(ylo)) / (Math.log10(yhi) - Math.log10(ylo))) : T + (H - T - B) * (1 - v / yhi);
+  const ticks = opt.log ? (() => { const t = []; for (let v = ylo; v <= yhi * 1.0001; v *= 10) t.push(v); return t; })() : [0, yhi / 4, yhi / 2, 3 * yhi / 4, yhi];
+  ticks.forEach(v => { el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2a2a' }, svg); el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = pct(v, 0).replace('.000', '').replace('.00%', '%'); });
+  (opt.xticks || []).forEach(([v, lab]) => el('text', { x: X(v), y: H - B + 20, 'text-anchor': 'middle' }, svg).textContent = lab);
+  if (opt.xlabel) el('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle' }, svg).textContent = opt.xlabel;
+  series.forEach(s => {
+    const pts = s.pts.filter(p => p.y > 0 || !opt.log);
+    el('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + X(p.x) + ',' + Y(p.y)).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, svg);
+    pts.forEach(p => {
+      el('circle', { cx: X(p.x), cy: Y(p.y), r: 4.5, fill: s.color, stroke: '#191919', 'stroke-width': 2 }, svg);
+      const hit = el('circle', { cx: X(p.x), cy: Y(p.y), r: 14, fill: 'transparent' }, svg);
+      hit.addEventListener('mousemove', e => showTip(e, `<b>${s.name}</b><br>${p.lab}: ${pct(p.y)}`)); hit.addEventListener('mouseleave', hideTip);
+    });
+    const lp = pts[pts.length - 1]; if (opt.endLabels && lp) el('text', { x: X(lp.x) - 6, y: Y(lp.y) - 10, 'text-anchor': 'end', class: 'val' }, svg).textContent = pct(lp.y);
+  });
+}
+const fmt = n => n.toLocaleString('en-US');
+Promise.all(['summary', 'now', 'first24h', 'hype'].map(f => fetch(`data/${f}.json`).then(r => r.json()))).then(([S, N, F, HY]) => {
+  $('hype-tiles').innerHTML = HY.map(h => `<div class="tile"><div class="num" style="color:var(--bad)">${h.hyped.med.toFixed(0)}%</div><div class="lab">median after <b>${h.h}</b> for the hyped coins (n=${fmt(h.hyped.n)}, ${h.hyped.win.toFixed(0)}% of buyers up). All coins with ≥ $1k early volume: ${h.base.med.toFixed(1)}%.</div></div>`).join('');
+  table('tb-hype', ['Held until', 'Hyped: n', 'Hyped: median', 'Hyped: mean', 'Hyped: % up', 'Baseline: n', 'Baseline: median', 'Baseline: mean'], HY.map(h => [h.h, fmt(h.hyped.n), h.hyped.med.toFixed(1) + '%', h.hyped.mean.toFixed(1) + '%', h.hyped.win.toFixed(0) + '%', fmt(h.base.n), h.base.med.toFixed(1) + '%', h.base.mean.toFixed(1) + '%']));
+  window.STUDY = { S, N, F };
+  $('h-launches').textContent = fmt(S.launches); $('t-perday').textContent = Math.round(S.per_day / 1000) + 'k';
+  $('t-6h').textContent = pct(S.trade_6h); $('t-grad').textContent = pct(S.grad_pct); $('t-3d').textContent = '1 in ' + fmt(Math.round(100 / S.alive_3d_nongrad / 10) * 10);
+  $('snap').textContent = $('snap2').textContent = S.snapshot_utc; $('n24').textContent = fmt(S.n24);
+  $('t-share100').textContent = pct(S.cr_share_by_100plus, 0); $('t-top100').textContent = pct(S.cr_share_top100_wallets, 0); $('t-max').textContent = fmt(S.cr_max_one_wallet);
+  $('x-grad').textContent = '~' + Math.round(S.alive_3d_grad / S.alive_3d_nongrad) + '×'; $('x-graddead').textContent = pct(100 - S.alive_3d_grad, 0); $('x-thr').textContent = pct(S.thriving_3d_grad);
+  // first day
+  const ageX = { '2 min': 0, '10 min': 1, '1 h': 2, '6 h': 3, '24 h': 4 };
+  lines('c-first', [{ name: 'all new coins', color: 'var(--series-2)', pts: F.curve.map(c => ({ x: ageX[c.age], y: c.alive_pct, lab: c.age })) }],
+        { log: false, ymax: 100, xmin: -0.1, xmax: 4.1, xticks: F.curve.map(c => [ageX[c.age], c.age]), xlabel: 'age of the coin', endLabels: true });
+  table('tb-first', ['Age', 'Coins', 'Trading in last hour', 'Median market cap', 'Market cap ≥ $30k'], F.curve.map(c => [c.age, fmt(c.n), pct(c.alive_pct), '$' + fmt(Math.round(c.mcap_med)), pct(c.over30k_pct)]));
+  // by age
+  const days = N.by_day.filter(d => d.all);
+  lines('c-age', [
+    { name: 'graduated', color: 'var(--series-1)', pts: days.filter(d => d.grad).map(d => ({ x: d.age_d, y: d.grad.alive, lab: d.day + ' launches, ' + d.age_d.toFixed(1) + ' days old' })) },
+    { name: 'never graduated', color: 'var(--series-2)', pts: days.map(d => ({ x: d.age_d, y: d.nongrad.alive, lab: d.day + ' launches, ' + d.age_d.toFixed(1) + ' days old' })) }],
+    { log: true, xmin: 0, xmax: 11, xticks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(v => [v, v + 'd']), xlabel: 'days since launch', endLabels: false });
+  table('tb-age', ['Launch day', 'Age (days)', 'Alive, all launches', 'Alive, graduated', 'Thriving, graduated', 'Alive, not graduated'],
+        days.map(d => [d.day, d.age_d.toFixed(1), pct(d.all.alive), d.grad ? pct(d.grad.alive) : '-', d.grad ? pct(d.grad.thriving) : '-', pct(d.nongrad.alive)]));
+  const G = N.grad;
+  hbars('c-grad', [{ label: 'graduated: alive', value: G.graduated.alive }, { label: 'graduated: thriving', value: G.graduated.thriving }, { label: 'not grad.: alive', value: G['not graduated'].alive }, { label: 'not grad.: thriving', value: G['not graduated'].thriving }], 'var(--series-1)');
+  const sig = F.signals;
+  hbars('c-vol', sig['Traded volume in the first 10 min'].map(r => ({ label: r.group, value: r.alive24_pct, note: `alive at 24 h (n=${fmt(r.n)})` })), 'var(--series-2)');
+  hbars('c-hold', sig['Holders at 10 min'].filter(r => r.group !== 'unknown').map(r => ({ label: r.group + ' holders', value: r.alive24_pct, note: `alive at 24 h (n=${fmt(r.n)})` })), 'var(--series-2)');
+  hbars('c-dev', sig['Creator buy at launch (SOL)'].map(r => ({ label: r.group + ' SOL', value: r.alive24_pct, note: `alive at 24 h (n=${fmt(r.n)})` })), 'var(--series-2)');
+  hbars('c-soc', sig['Socials at launch'].map(r => ({ label: r.group, value: r.alive24_pct, note: `alive at 24 h (n=${fmt(r.n)})` })), 'var(--series-2)');
+  hbars('c-creator', N.creator.map(r => ({ label: r.group, value: r.alive, note: `alive after 3+ days (n=${fmt(r.n)} sampled)` })), 'var(--series-3)', null, 900);
+});
+
+// ---------- live tools (GeckoTerminal public API = CoinGecko onchain data, no key in the browser) ----------
+const GT = 'https://api.geckoterminal.com/api/v2/networks/solana';
+async function gt(path) { const r = await fetch(GT + path, { headers: { accept: 'application/json' } }); if (r.status === 404) return null; if (!r.ok) throw new Error('GeckoTerminal ' + r.status); return r.json(); }
+function status(vol, liq) { if (vol >= 100) return ['alive', 'b-alive']; if ((liq || 0) >= 1000) return ['zombie (liquidity, no trading)', 'b-zombie']; return ['dead', 'b-dead']; }
+function cohortOdds(ageD, grad) {
+  const N = window.STUDY && window.STUDY.N; if (!N) return null;
+  const d = N.by_day.filter(x => x.all).sort((a, b) => Math.abs(a.age_d - ageD) - Math.abs(b.age_d - ageD))[0];
+  const g = grad ? d.grad : d.nongrad; return g ? { alive: g.alive, thriving: g.thriving, age: d.age_d, day: d.day } : null;
+}
+$('go').onclick = async () => {
+  const m = $('mint').value.trim(); const out = $('res'); if (!m) return;
+  $('go').disabled = true; out.innerHTML = 'Checking…';
+  try {
+    const j = await gt(`/tokens/${m}?include=top_pools`);
+    if (!j) { out.innerHTML = '<span class="badge b-dead">not found</span> GeckoTerminal has no pool for this address: never traded, or not a Solana token.'; return; }
+    const a = j.data.attributes, lp = a.launchpad_details || {}, pool = (j.included || [])[0];
+    const created = pool ? new Date(pool.attributes.pool_created_at) : null; const ageD = created ? (Date.now() - created) / 864e5 : null;
+    const vol = +((a.volume_usd || {}).h24 || 0), liq = +(a.total_reserve_in_usd || 0), fdv = +(a.fdv_usd || 0);
+    const [st, cls] = status(vol, liq); const grad = lp.completed === true;
+    const odds = ageD != null ? cohortOdds(ageD, grad) : null;
+    out.innerHTML = `<div><span class="badge ${cls}">${st.toUpperCase()}</span> <b>${a.name || ''}</b> (${a.symbol || ''})</div>
+      <div class="kv"><div>Age</div><div>${ageD != null ? ageD.toFixed(1) + ' days' : 'unknown'}</div>
+      <div>Launchpad</div><div>${lp.graduation_percentage != null ? (grad ? 'graduated' : `bonding curve ${(+lp.graduation_percentage).toFixed(0)}% full`) : 'not a launchpad coin'}</div>
+      <div>24 h volume</div><div>$${fmt(Math.round(vol))}</div><div>Liquidity</div><div>$${fmt(Math.round(liq))}</div><div>FDV</div><div>${fdv ? '$' + fmt(Math.round(fdv)) : '-'}</div></div>
+      ${odds && lp.graduation_percentage != null ? `<p class="finding">Of ${grad ? 'graduated' : 'non-graduated'} pump.fun coins about ${odds.age.toFixed(1)} days old in our study, <b>${pct(odds.alive)}</b> were still alive and <b>${pct(odds.thriving)}</b> thriving. ${st === 'alive' ? 'This one is still breathing: it is already in the minority.' : 'This one has joined the majority.'}</p>` : ''}
+      <a class="attr" href="https://www.geckoterminal.com/solana/tokens/${m}" target="_blank" rel="noopener">Live data: GeckoTerminal by CoinGecko</a>`;
+  } catch (e) { out.innerHTML = 'Could not reach GeckoTerminal (' + e.message + '). The free API allows ~30 requests per minute; try again in a moment.'; }
+  finally { $('go').disabled = false; }
+};
+const RPC = 'https://solana-rpc.publicnode.com';
+async function rpc(method, params) { const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result; }
+$('phantom').onclick = async () => {
+  const p = window.phantom?.solana || window.solana;
+  if (!p?.isPhantom) { $('wres').innerHTML = 'Phantom was not found in this browser. You can paste any wallet address instead.'; return; }
+  try { const r = await p.connect(); $('wal').value = r.publicKey.toString(); $('scan').click(); } catch (e) { $('wres').innerHTML = 'Connection cancelled.'; }
+};
+$('scan').onclick = async () => {
+  const w = $('wal').value.trim(); const out = $('wres'); if (!w) return;
+  $('scan').disabled = true; out.innerHTML = 'Reading token balances from the Solana chain…';
+  try {
+    let toks = [];
+    try {  // Solana token balances via Jupiter's free balances endpoint (public RPCs block getTokenAccountsByOwner from browsers)
+      const r = await fetch('https://lite-api.jup.ag/ultra/v1/balances/' + w); if (!r.ok) throw new Error('balances ' + r.status);
+      const j = await r.json(); for (const [mint, v] of Object.entries(j)) if (mint !== 'SOL' && +v.uiAmount > 0) toks.push({ mint, amt: +v.uiAmount });
+    } catch (e) {  // fallback: Solana RPC
+      for (const pid of ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']) {
+        const r = await rpc('getTokenAccountsByOwner', [w, { programId: pid }, { encoding: 'jsonParsed' }]);
+        for (const a of r.value) { const i = a.account.data.parsed.info; if (+i.tokenAmount.uiAmount > 0) toks.push({ mint: i.mint, amt: +i.tokenAmount.uiAmount }); }
+      }
+    }
+    const skip = new Set(['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', 'So11111111111111111111111111111111111111112']);
+    const total = toks.filter(t => !skip.has(t.mint)).length; toks = toks.filter(t => !skip.has(t.mint)).slice(0, 90);
+    if (!toks.length) { out.innerHTML = 'No memecoins found in this wallet. A clean conscience.'; return; }
+    out.innerHTML = `Found ${toks.length} tokens. Checking their pulse on GeckoTerminal…`;
+    const info = {};
+    for (let i = 0; i < toks.length; i += 30) {
+      const j = await gt('/tokens/multi/' + toks.slice(i, i + 30).map(t => t.mint).join(','));
+      for (const d of (j && j.data) || []) info[d.attributes.address] = d.attributes;
+    }
+    let dead = 0, alive = 0, zombie = 0; let held = 0;
+    const cards = toks.map(t => {
+      const a = info[t.mint]; const vol = a ? +((a.volume_usd || {}).h24 || 0) : 0; const liq = a ? +(a.total_reserve_in_usd || 0) : 0;
+      const [st] = a ? status(vol, liq) : ['dead']; const val = a && a.price_usd ? t.amt * +a.price_usd : 0; held += val;
+      if (st === 'alive') alive++; else if (st.startsWith('zombie')) zombie++; else dead++;
+      const k = st === 'alive' ? 'alive' : 'dead';
+      const rank = st === 'alive' ? 2 : st.startsWith('zombie') ? 1 : 0;
+      return [rank, `<div class="grave ${k}"><b>${st === 'alive' ? '💚' : st.startsWith('zombie') ? '🧟' : '🪦'} ${a ? (a.symbol || a.name || '?') : t.mint.slice(0, 6) + '…'}</b>${st}<br>$${val.toFixed(2)}</div>`];
+    }).sort((a, b) => a[0] - b[0]).map(x => x[1]);  // the dead first
+    const share = `My Solana wallet graveyard: ${dead} dead, ${zombie} zombies, ${alive} alive out of ${toks.length} tokens. Check yours on Pump Afterlife:`;
+    history.replaceState(null, '', '?wallet=' + w + '#wallet');
+    out.innerHTML = `<div style="font-size:20px"><b>${dead + zombie}</b> of <b>${toks.length}</b> tokens in this wallet are dead or zombies.${total > toks.length ? ` <span style="color:var(--text-secondary);font-size:14px">(first ${toks.length} of ${total} checked)</span>` : ''}</div>
+      <div class="graves">${cards.join('')}</div>
+      <div class="share">${share} <button class="ghost" style="margin-left:8px;padding:6px 10px" onclick="navigator.clipboard.writeText(${JSON.stringify(share)} + ' ' + location.href)">Copy</button></div>
+      <a class="attr" href="https://www.geckoterminal.com" target="_blank" rel="noopener">Token data: GeckoTerminal by CoinGecko · Solana balances: Jupiter</a>`;
+  } catch (e) { out.innerHTML = 'Something went wrong: ' + e.message + '. Public RPC and the free GeckoTerminal API are rate limited; try again in a minute.'; }
+  finally { $('scan').disabled = false; }
+};
+// deep links: ?check=<token> runs the coin check, ?wallet=<address> runs the graveyard scan (shareable results)
+const QP = new URLSearchParams(location.search);
+window.addEventListener('load', () => setTimeout(() => {
+  if (QP.get('check')) { $('mint').value = QP.get('check'); document.getElementById('check').scrollIntoView(); $('go').click(); }
+  else if (QP.get('wallet')) { $('wal').value = QP.get('wallet'); document.getElementById('wallet').scrollIntoView(); $('scan').click(); }
+}, 400));
+</script>
+</body>
+</html>
